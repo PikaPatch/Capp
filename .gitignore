@@ -1,0 +1,16 @@
+.DS_Store
+.venv/
+.local/
+__pycache__/
+*.py[cod]
+
+web/node_modules/
+web/dist/
+
+output/
+Data/
+Redis/runtime/
+
+*.nii
+*.nii.gz
+*.npz

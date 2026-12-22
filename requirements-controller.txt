@@ -1,0 +1,12 @@
+celery[redis]>=5.5,<6
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+python-multipart>=0.0.20,<1
+Pillow==10.4.0
+
+# Shared scientific dependencies for the bundled NIfTI and contact tools.
+numpy==1.26.4
+scipy==1.13.1
+scikit-image==0.24.0
+nibabel==5.3.3
+trimesh==4.12.2

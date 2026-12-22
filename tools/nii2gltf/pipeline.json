@@ -1,0 +1,12 @@
+{
+  "method": "CMap",
+  "source_shape_ijk": [512, 712, 92],
+  "source_voxel_size_um_ijk": [0.09, 0.09, 0.42],
+  "orientation_matrix": [
+    [0, 1, 0],
+    [-1, 0, 0],
+    [0, 0, 1]
+  ],
+  "center_volume": true,
+  "surface_level": 0.5
+}
