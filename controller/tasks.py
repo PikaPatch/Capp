@@ -333,7 +333,7 @@ def export(job, m):
         progress = job/'progress/gltf.json'
         with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
             staged = Path(tmp)/'gltf'
-        execute(job, 'gltf', m, [GPYTHON,CAPP/'tools/nii2gltf/export_labels.py',nifti,staged,
+            execute(job, 'gltf', m, [GPYTHON,CAPP/'tools/nii2gltf/export_labels.py',nifti,staged,
                     '--sample',m['sample'],'--timepoint',m['timepoint'],'--method',m.get('method', 'CMap'),
                     '--source-shape',*m['source_shape'],'--source-voxel-size-um',
                     m['xy_spacing_um'],m['xy_spacing_um'],m['z_spacing_um'],'--progress-file',progress], progress)

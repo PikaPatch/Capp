@@ -377,7 +377,7 @@ def main() -> int:
         if any(p and p.resolve() == args.progress_file.resolve() for p in reserved):
             print('Choose a separate progress file for mesh export.', file=sys.stderr)
             return 1
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'Capp'))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
         from controller.files import StageProgress
         progress = StageProgress(args.progress_file)
     try:

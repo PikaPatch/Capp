@@ -39,7 +39,9 @@ def nuclei_status(job):
                 return {**state, 'status': 'failed',
                         'error': 'A nuclei artifact is missing or has changed.'}
         source = effective_segmentation(job)
-        if state.get('input_path') != str(source.relative_to(job)) or state.get('input_sha256') != checksum(source):
+        if (not source.is_file()
+                or state.get('input_path') != str(source.relative_to(job))
+                or state.get('input_sha256') != checksum(source)):
             return {**state, 'status': 'failed',
                     'error': 'The segmentation changed. Run pseudo-nuclei analysis again.'}
     return state

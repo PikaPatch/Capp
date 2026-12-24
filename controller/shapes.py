@@ -23,7 +23,9 @@ def shape_status(job):
         if state.get('table_version', 1) < SHAPE_TABLE_VERSION:
             return {'status': 'not_requested'}
         source = effective_segmentation(job)
-        if state.get('input_path') != str(source.relative_to(job)) or state.get('input_sha256') != checksum(source):
+        if (not source.is_file()
+                or state.get('input_path') != str(source.relative_to(job))
+                or state.get('input_sha256') != checksum(source)):
             return {'status': 'not_requested'}
         output = job / SHAPE_CSV
         if not output.is_file() or checksum(output) != state['sha256']:

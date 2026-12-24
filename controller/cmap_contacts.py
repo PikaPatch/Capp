@@ -21,7 +21,9 @@ def cmap_contact_status(job):
     state = read_json(path)
     if state['status'] == 'completed':
         source = effective_segmentation(job)
-        if state.get('input_path') != str(source.relative_to(job)) or state.get('input_sha256') != checksum(source):
+        if (not source.is_file()
+                or state.get('input_path') != str(source.relative_to(job))
+                or state.get('input_sha256') != checksum(source)):
             return {'status': 'not_requested'}
         for name, relative in state.get('artifacts', {}).items():
             output = job / relative

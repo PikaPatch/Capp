@@ -30,7 +30,7 @@ from .tasks import (enqueue, export_contact_voxels, finalize_legacy_contact_stag
 
 api = FastAPI(title='Capp segmentation jobs')
 web_origins = [origin.strip() for origin in os.environ.get(
-    'CAPP_WEB_ORIGINS', 'http://127.0.0.1:5173,http://localhost:5173'
+    'CAPP_WEB_ORIGINS', 'http://127.0.0.1:5175,http://localhost:5175'
 ).split(',') if origin.strip()]
 api.add_middleware(
     CORSMiddleware,

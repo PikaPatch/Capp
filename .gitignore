@@ -4,9 +4,6 @@
 __pycache__/
 *.py[cod]
 
-web/node_modules/
-web/dist/
-
 output/
 Data/
 Redis/runtime/

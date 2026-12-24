@@ -1,10 +1,10 @@
-# Running CMap, CTransformer, CShaper, and EmbSAM jobs from a webpage
+# Running CMap, CTransformer, CShaper, and EmbSAM jobs with the Capp API
 
 From the CWap directory, run `./Capp/serve.sh`. The launcher starts a loopback Redis server on port 6381, a single Celery worker, and the API on port 8011. The interactive API reference is at [localhost:8011/docs](http://127.0.0.1:8011/docs). Ctrl-C in the launch terminal stops the services it started.
 
-The React upload and 3D viewer are in `Capp/web`. After starting Capp, run `npm install && npm run dev` there and open [localhost:5173](http://127.0.0.1:5173). The development server proxies API calls to Capp.
+The separate CWap frontend lives in `CWWWap/`. From the CWap directory, run `./CWWWap/serve.sh` and open `http://127.0.0.1:5175`. Its development server proxies `/api` requests to Capp. Scripts can call Capp directly on port 8011.
 
-The controller and bundled post-processing tools use `Capp/.venv` and `Capp/requirements-controller.txt`. Run `Capp/setup.sh` to install those dependencies and the web packages. Start Redis with `docker compose up -d redis`. Model inference still uses the separate CMap, CTransformer, CShaper, EmbSAM, and m2nGAN repositories and their model-specific environments.
+The controller and bundled post-processing tools use `Capp/.venv` and `Capp/requirements-controller.txt`. Run `Capp/setup.sh` to install those Python dependencies. Start Redis with `docker compose up -d redis`. Model inference still uses the separate CMap, CTransformer, CShaper, EmbSAM, and m2nGAN repositories and their model-specific environments.
 
 ## Submit a job
 
@@ -77,7 +77,7 @@ async function watchJob(job, render) {
 
 EmbSAM also provides `embsam_cells` and `embsam_geometry`. Its per-cell masks are preserved under `output/EmbSAM/result/`. The validated composite is `output/segCell.nii.gz` and proceeds through the same glTF export path as CMap. If masks overlap, shared voxels are assigned to the nearest traced cell coordinate. Missing trace coordinates use the mask centroid, and distance ties go to the lower label. The overlap rule and number of affected voxels are recorded in the geometry and run summary.
 
-Every new job writes `output/pipeline_summary.json`. It records the chosen pipeline, input paths and SHA-256 checksums, requested and resolved parameters, spacing sources, command lines, named functions, stage statuses and durations, result counts, output checksums, and errors. It is updated as the job runs. A failed job retains its partial outputs and error details in this record. The webpage provides a JSON download after completion or failure.
+Every new job writes `output/pipeline_summary.json`. It records the chosen pipeline, input paths and SHA-256 checksums, requested and resolved parameters, spacing sources, command lines, named functions, stage statuses and durations, result counts, output checksums, and errors. It is updated as the job runs. A failed job retains its partial outputs and error details in this record. Download the summary with `GET /jobs/{id}/files/pipeline_summary`.
 
 All job operations after creation require `Authorization: Bearer <job_token>`. Progress counts represent inspected TIFF files/pages, staged planes, cell labels, and exported cell meshes. Inspection occupies the first 10% of overall progress. CTransformer and CShaper segmentation and cell glTF export complete the main job.
 
@@ -87,26 +87,26 @@ CTransformer uses `CTransformer/ckpts/CTransformer_model_epoch_50.pth` with the 
 
 CShaper uses the TensorFlow checkpoint in `CShaper/ModelCell/CShaper_50000.ckpt` and the installed DMapNet configuration. Capp prepares one calibrated membrane volume for the selected timepoint, runs membrane prediction and cell post-processing, then saves the cell labels and membrane prediction under `output/` before the normal glTF export stage.
 
-Click **Export cell contacts** on a completed CTransformer or CShaper job or call `POST /jobs/{id}/contacts`. Capp starts `Capp/tools/nii2Con/run_contacts.py` with the validated `output/segCell.nii.gz`. The runner uses `CTransformer/precompute_contact_masks.py` to build `output/contact_voxel_cache.npz` and reuses a valid cache for the same segmentation on retries. It then uses `Capp/tools/nii2Con/export_contacts.py` to generate the pair CSV and JSON, glTF and NIfTI masks. Capp verifies the results, packages the pair masks and publishes them under `output/contacts/`. Poll `GET /jobs/{id}/contacts` for progress across both steps. Use the same button or POST endpoint to retry a failed export.
+For a completed CTransformer or CShaper job, call `POST /jobs/{id}/contacts`. Capp starts `Capp/tools/nii2Con/run_contacts.py` with the validated `output/segCell.nii.gz`. The runner uses `CTransformer/precompute_contact_masks.py` to build `output/contact_voxel_cache.npz` and reuses a valid cache for the same segmentation on retries. It then uses `Capp/tools/nii2Con/export_contacts.py` to generate the pair CSV and JSON, glTF and NIfTI masks. Capp verifies the results, packages the pair masks and publishes them under `output/contacts/`. Poll `GET /jobs/{id}/contacts` for progress across both steps. Use the same POST endpoint to retry a failed export.
 
-The CMap results page provides **Calculate cell contacts** after segmentation and glTF export complete. It runs `Capp/tools/nii2ConCMap/run_contacts.py` on the validated `segCell.nii.gz` and submitted tracing CSV without rerunning CMap. Poll the independent status at `GET /jobs/{id}/cmap-contacts`. Download `contact_areas.csv` with the authenticated `cmap_contact_areas` artifact. The companion `summary.json` is available as `cmap_contact_summary` and records the selected timepoint, spacing source, warnings and checksums.
+After CMap segmentation and glTF export complete, call `POST /jobs/{id}/cmap-contacts`. Capp runs `Capp/tools/nii2ConCMap/run_contacts.py` on the validated `segCell.nii.gz` and submitted tracing CSV without rerunning CMap. Poll the independent status at `GET /jobs/{id}/cmap-contacts`. Download `contact_areas.csv` with the authenticated `cmap_contact_areas` artifact. The companion `summary.json` is available as `cmap_contact_summary` and records the selected timepoint, spacing source, warnings and checksums.
 
 The standalone `run_ctransformer.py` command skips contact analysis by default. Supply `--contact-cache PATH` to explicitly request a cache during a standalone run.
 
 The CTransformer or CShaper job's main `status` stays `completed` while optional contact export has its own `not_requested`, `queued`, `running`, `completed`, or `failed` state. Contact progress and failures do not restart segmentation or change the completed cell glTF results.
 
-Pseudo-nuclei generation for CTransformer and CShaper runs only after the **Generate pseudo-nuclei** button is pressed. Capp follows the CellAtlasDemo workflow by building pseudo-nucleus markers from the validated `output/segCell.nii.gz`, resampling them to 1.6-voxel spacing, running m2nGAN with the checkpoint in `m2nGAN/ckpts/m2nCGAN/experiment_name/latest_net_G_A_pre.pth`, and resizing the prediction back onto the original cell-segmentation grid. Capp then runs `Capp/tools/nii2NucLoc/raw_nuc_to_csv.py`. Results are saved under `output/nuclei/` as `pseudoRawNuc.nii.gz`, `nuclei_locations.csv`, and `nuclei.gltf`. The glTF contains one surface per detected region, named by the CSV’s `NucleusID`, in the same coordinate system as the cell glTF. Use **View nuclei in 3D** or **Download nuclei model (glTF)** on the results page. For a completed result from the current m2nGAN workflow that predates mesh export, **Generate nuclei glTF** uses the saved prediction.
+Pseudo-nuclei generation for CTransformer and CShaper starts on request with `POST /jobs/{id}/nuclei`. Capp follows the CellAtlasDemo workflow by building pseudo-nucleus markers from the validated `output/segCell.nii.gz`, resampling them to 1.6-voxel spacing, running m2nGAN with the checkpoint in `m2nGAN/ckpts/m2nCGAN/experiment_name/latest_net_G_A_pre.pth`, and resizing the prediction back onto the original cell-segmentation grid. Capp then runs `Capp/tools/nii2NucLoc/raw_nuc_to_csv.py`. Results are saved under `output/nuclei/` as `pseudoRawNuc.nii.gz`, `nuclei_locations.csv`, and `nuclei.gltf`. The glTF contains one surface per detected region, named by the CSV’s `NucleusID`, in the same coordinate system as the cell glTF. Download the model with `GET /jobs/{id}/files/nuclei_gltf`. For a completed result from the current m2nGAN workflow that predates mesh export, the nuclei endpoint uses the saved prediction.
 
 Missing or conflicting metadata pauses the job only when metadata was selected for that axis. The affected fields appear under `required_input` and can be supplied manually. If TIFF pixels are anisotropic in X and Y, resample the images and tracing coordinates onto a square-pixel grid, then submit a new job. Invalid ZIPs, planes or traces produce a failed metadata stage with a diagnostic.
 
 ## On-demand shape descriptors
 
-After a CMap, CTransformer, CShaper, or EmbSAM job completes, click **Calculate shape descriptors** in its results.
-When the calculation finishes, click **Download shape descriptors (CSV)**. The worker uses Capp's
+After a CMap, CTransformer, CShaper, or EmbSAM job completes, request shape descriptors with the API or the script below.
+When the calculation finishes, download the CSV with `GET /jobs/{id}/files/shape_descriptors`. The worker uses Capp's
 Python and the validated `output/segCell.nii.gz`. The CSV at `output/Morphology/shape_descriptors.csv`
 contains one row per cell label with 12 shape descriptors, enclosed volume in µm³ (`VolumeUm3`)
 and surface area in µm² (`SurfaceAreaUm2`). For a job with an older 12-descriptor table,
-click **Calculate shape descriptors** again to generate the expanded CSV.
+request the calculation again to generate the expanded CSV.
 
 From the CWap directory, set `CAPP_JOB_TOKEN` to the job's bearer token and run:
 
@@ -123,7 +123,7 @@ Omit `--wait` to return immediately after queuing. The API also supports these a
 | GET | `/jobs/{id}/files/shape_descriptors` | Downloads the completed CSV. |
 
 The measurement status is also included in the completed job's status response. A measurement failure
-can be retried independently through the same button or script. Diagnostics are in
+can be retried independently through the API or script. Diagnostics are in
 `logs/shape_descriptors.log`.
 
 ## Persistence and recovery

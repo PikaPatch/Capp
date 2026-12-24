@@ -9,12 +9,11 @@ chmod 700 "$runtime"
 redis_pid=
 worker_pid=
 api_pid=
-web_pid=
 cleanup() {
-    for pid in "$web_pid" "$api_pid" "$worker_pid"; do
+    for pid in "$api_pid" "$worker_pid"; do
         if [ -n "$pid" ]; then kill -TERM "$pid" 2>/dev/null || true; fi
     done
-    for pid in "$web_pid" "$api_pid" "$worker_pid"; do
+    for pid in "$api_pid" "$worker_pid"; do
         if [ -n "$pid" ]; then wait "$pid" || true; fi
     done
     if [ -n "$redis_pid" ]; then
@@ -42,18 +41,11 @@ if ! redis_ping "$redis_url"; then
         sleep .2
     done
 fi
-if [ ! -f web/dist/index.html ]; then
-    echo 'Web build is missing. Run ./setup.sh first.' >&2
-    exit 1
-fi
 .venv/bin/python -m controller.recover
 .venv/bin/celery -A controller.tasks:app worker --pool=solo --concurrency=1 --loglevel=INFO > "$runtime/worker.log" 2>&1 &
 worker_pid=$!
 .venv/bin/uvicorn controller.api:api --host 127.0.0.1 --port "${CAPP_PORT:-8011}" > "$runtime/api.log" 2>&1 &
 api_pid=$!
-npm --prefix web run preview -- --host 127.0.0.1 --port 5173 > "$runtime/web.log" 2>&1 &
-web_pid=$!
 printf 'Capp API on http://127.0.0.1:%s/docs\n' "${CAPP_PORT:-8011}"
-printf 'Capp web on http://127.0.0.1:5173\n'
-while kill -0 "$api_pid" 2>/dev/null && kill -0 "$worker_pid" 2>/dev/null && kill -0 "$web_pid" 2>/dev/null; do sleep 1; done
+while kill -0 "$api_pid" 2>/dev/null && kill -0 "$worker_pid" 2>/dev/null; do sleep 1; done
 exit 1
