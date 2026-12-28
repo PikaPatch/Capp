@@ -145,7 +145,7 @@ def metadata(job, m):
     report = job / ARTIFACTS['tiff_report']
     with tempfile.TemporaryDirectory(dir=report.parent) as tmp:
         staged = Path(tmp) / 'tiff_planes.csv'
-        execute(job, 'metadata', m, [CPYTHON,CAPP/'tiff_zip_to_csv.py',job/'input/membrane.zip',
+        execute(job, 'metadata', m, [GPYTHON,CAPP/'tiff_zip_to_csv.py',job/'input/membrane.zip',
                 staged,'--progress-file',job/'progress/metadata.json'],job/'progress/metadata.json')
         staged.replace(report)
     m.update(verify(job, 'metadata', m))

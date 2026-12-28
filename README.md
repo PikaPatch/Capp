@@ -27,6 +27,8 @@ docker compose up -d redis
 
 The API reference is at `http://127.0.0.1:8011/docs`. `serve.sh` runs the API and one Celery worker. To launch the separate CWap website from the full workspace, run `./CWWWap/serve.sh` and open `http://127.0.0.1:5175`.
 
+If you kept the former Capp web client, set `CAPP_LEGACY_WEB_DIR` to its absolute directory before starting `serve.sh`. The directory must contain `dist/index.html` and `node_modules/.bin/vite`. Capp will also serve that client at `http://127.0.0.1:5173`. Leave the variable unset for a backend-only installation.
+
 ## Segmentation models
 
 CMap, CTransformer, CShaper, EmbSAM, and m2nGAN remain separate model repositories. Capp expects them as sibling folders next to this repository, with their required model environments and checkpoints installed according to each project's instructions. Clone the CWap forks where available. For example
