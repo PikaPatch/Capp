@@ -4,6 +4,8 @@ From the CWap directory, run `./Capp/serve.sh`. The launcher starts a loopback R
 
 The separate CWap frontend lives in `CWWWap/`. From the CWap directory, run `./CWWWap/serve.sh` and open `http://127.0.0.1:5175`. Its development server proxies `/api` requests to Capp. Scripts can call Capp directly on port 8011.
 
+The local Editor1 page at `/editor1?jobid=<job-uuid>` uses Capp's loopback-only `/editor/jobs/{id}` routes. It opens a completed segmentation by job ID, including jobs created from the command line. The editor reads the original inventory with `?original=true`, loads `/model` or `/corrected-model`, and submits and polls `/correction`. The corrected volume is available at `/corrected-nifti`.
+
 The controller and bundled post-processing tools use `Capp/.venv` and `Capp/requirements-controller.txt`. Run `Capp/setup.sh` to install those Python dependencies. Start Redis with `docker compose up -d redis`. Model inference still uses the separate CMap, CTransformer, CShaper, EmbSAM, and m2nGAN repositories and their model-specific environments.
 
 ## Submit a job

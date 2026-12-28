@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from .store import (DATA, artifacts_for, change, client, job_dir, lock, manifest,
                     now, save_manifest, snapshot)
 from .contacts import contact_status, set_contact_status
+from .editor import router as editor_router
 from .cmap_contacts import CMAP_CONTACT_ARTIFACTS, cmap_contact_status, set_cmap_contact_status
 from .files import checksum
 from .nuclei import NUCLEI_ARTIFACTS, nuclei_status, set_nuclei_status
@@ -29,6 +30,7 @@ from .tasks import (enqueue, export_contact_voxels, finalize_legacy_contact_stag
                     export_cmap_contacts, run_nuclei, run_shape_descriptors)
 
 api = FastAPI(title='Capp segmentation jobs')
+api.include_router(editor_router)
 web_origins = [origin.strip() for origin in os.environ.get(
     'CAPP_WEB_ORIGINS', 'http://127.0.0.1:5175,http://localhost:5175'
 ).split(',') if origin.strip()]
